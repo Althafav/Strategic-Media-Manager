@@ -19,16 +19,15 @@ export type WorkerResponse =
   | { id: number; error: string };
 
 let engine: Promise<FaceEngine> | null = null;
-let wantsGpu = false;
 // Requests run one at a time: the models aren't re-entrant, and an engine swap must not overlap a run.
 let chain: Promise<void> = Promise.resolve();
 
 async function handle(data: WorkerRequest) {
   try {
-    if (!engine || (data.gpu && !wantsGpu)) {
-      wantsGpu = !!data.gpu;
-      engine = createEngine({ gpu: wantsGpu });
-    }
+    engine ??= createEngine({ gpu: !!data.gpu }).catch((error) => {
+      engine = null;
+      throw error;
+    });
     const e = await engine;
     if (!data.bitmap) return self.postMessage({ id: data.id, faces: [] } satisfies WorkerResponse);
     if (data.boxes) {
@@ -38,7 +37,6 @@ async function handle(data: WorkerRequest) {
     const faces = await detectFaces(e, data.bitmap, { tiles: data.tiles });
     self.postMessage({ id: data.id, faces } satisfies WorkerResponse, { transfer: faces.map((f) => f.embedding.buffer) });
   } catch (err) {
-    engine = null;
     self.postMessage({ id: data.id, error: (err as Error).message || "Face detection failed." } satisfies WorkerResponse);
   } finally {
     data.bitmap?.close();

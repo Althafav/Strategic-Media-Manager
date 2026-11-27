@@ -30,8 +30,13 @@ export async function createEngine({ gpu = false } = {}): Promise<FaceEngine> {
     const opts = { executionProviders: providers, graphOptimizationLevel: "all" as const };
     // One after the other: the WebGPU backend refuses to create two sessions at the same time.
     const yunet = await ort.InferenceSession.create(`${base}yunet.onnx`, opts);
-    const sface = await ort.InferenceSession.create(`${base}sface.onnx`, opts);
-    return { ort, yunet, sface, backend: providers[0], gpu };
+    try {
+      const sface = await ort.InferenceSession.create(`${base}sface.onnx`, opts);
+      return { ort, yunet, sface, backend: providers[0], gpu };
+    } catch (error) {
+      await yunet.release();
+      throw error;
+    }
   };
   if (wanted) {
     try {
@@ -90,6 +95,7 @@ async function detectAt(e: FaceEngine, bitmap: ImageBitmap, side: number): Promi
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, w, h);
   const input = new e.ort.Tensor("float32", planar(ctx.getImageData(0, 0, W, H).data, W * H, [2, 1, 0]), [1, 3, H, W]);
+  canvas.width = canvas.height = 0;
   const out = (await e.yunet.run({ input })) as Record<string, Tensor>;
 
   const found: Found[] = [];
@@ -168,6 +174,7 @@ async function embed(e: FaceEngine, bitmap: ImageBitmap, pts: number[]): Promise
   ctx.setTransform(...alignment(pts));
   ctx.drawImage(bitmap, 0, 0);
   const data = new e.ort.Tensor("float32", planar(ctx.getImageData(0, 0, 112, 112).data, 112 * 112, [0, 1, 2]), [1, 3, 112, 112]);
+  canvas.width = canvas.height = 0;
   const out = (await e.sface.run({ data })) as Record<string, Tensor>;
   const v = out.fc1.data as Float32Array;
   return v.every(Number.isFinite) ? unit(v) : null;

@@ -26,8 +26,8 @@ function getWorker(): Worker | null {
     if ("error" in data) w?.reject(new Error(data.error));
     else w?.resolve(data);
   };
-  worker.onerror = () => {
-    for (const w of waiting.values()) w.reject(new Error("Face detection stopped. Reload the page and try again."));
+  worker.onerror = worker.onmessageerror = () => {
+    for (const w of waiting.values()) w.reject(new Error("Face detection stopped. Try again."));
     waiting.clear();
     worker?.terminate();
     worker = null;
@@ -38,7 +38,13 @@ function getWorker(): Worker | null {
 function ask(w: Worker, req: WorkerRequest): Promise<WorkerResponse> {
   return new Promise((resolve, reject) => {
     waiting.set(req.id, { resolve, reject });
-    w.postMessage(req, req.bitmap ? [req.bitmap] : []);
+    try {
+      w.postMessage(req, req.bitmap ? [req.bitmap] : []);
+    } catch (error) {
+      waiting.delete(req.id);
+      req.bitmap?.close();
+      reject(error);
+    }
   });
 }
 

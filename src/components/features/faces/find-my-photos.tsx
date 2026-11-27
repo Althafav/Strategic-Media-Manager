@@ -172,7 +172,7 @@ export function FindMyPhotos({ token, slug, children }: { token?: string; slug?:
             <strong className="font-semibold">Looking for yourself?</strong>{" "}
             <span className="text-subtle">Take a selfie and we&apos;ll show the photos you&apos;re in.</span>
           </p>
-          <Button variant="primary" onClick={show} onPointerEnter={warmUp} onFocus={warmUp}>
+          <Button variant="primary" onClick={show}>
             <Camera className="size-4" /> Find my photos
           </Button>
         </div>

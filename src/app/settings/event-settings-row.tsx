@@ -317,7 +317,7 @@ function FaceSearchSection({
             ? `Scanning is off. The ${n(status.scanned)} photos already scanned are kept.`
             : `${n(status.scanned)} of ${n(status.images)} photos scanned, ${n(status.faces)} faces. ${
                 status.scanned < status.images
-                  ? "The rest are scanned in the background while you have the app open."
+                  ? "Use Start face scan in the header to index the remaining photos in this tab."
                   : "New photos are scanned by themselves after each sync."
               }`}
         </p>
