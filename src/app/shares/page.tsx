@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
 import { CopyLinkButton, RevokeLinkButton, ShareStatus } from "@/components/share-link-actions";
 import { listEvents } from "@/lib/events";
 import { browseHref, cleanName } from "@/lib/format";
-import { downloadSummary, formatDate, isItemShare } from "@/lib/share-types";
+import { downloadSummary, formatDate, isExpired, isItemShare } from "@/lib/share-types";
 import { getSession } from "@/lib/auth";
 import { listShares, ownerFilter } from "@/lib/shares";
 import { listUsers } from "@/lib/users";
@@ -87,7 +88,16 @@ export default async function SharesPage() {
                     <p>{s.last_downloaded_at ? `Last ${formatDate(s.last_downloaded_at)}` : "Nothing downloaded yet"}</p>
                   </div>
                 )}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {event && isItemShare(s) && !isExpired(s) && (admin || !event.hidden) && (
+                    <Link
+                      href={browseHref(event.slug, s.folder_path)}
+                      title="Select photos or folders in the event, choose Share, then pick this link."
+                      className="h-8 px-2.5 rounded-md border border-border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-muted"
+                    >
+                      <Plus className="size-3.5" aria-hidden /> Add photos
+                    </Link>
+                  )}
                   <CopyLinkButton token={s.token} label="Copy link" />
                   <RevokeLinkButton id={s.id} />
                 </div>
